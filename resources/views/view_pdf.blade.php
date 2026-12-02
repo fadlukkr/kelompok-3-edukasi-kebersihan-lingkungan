@@ -20,7 +20,13 @@
             @forelse ($data as $item)
                 <tr>
                     <td>{{ $loop->iteration }}</td>
-                    <td>{{ $item->nama }}</td>
+                    <td>{{ $item->judul_laporan }}</td>
+                    <td>{{ $item->nama_pelapor }}</td>
+                    <td>{{ $item->lokasi }}</td>
+                    <td>{{ $item->kategori }}</td>
+                    <td>{{ $item->deskripsi }}</td>
+                    <td>{{ $item->bukti }}</td>
+                    <td>{{ $item->status_verifikasi }}</td>
                 </tr>
             @empty
                 <tr>
