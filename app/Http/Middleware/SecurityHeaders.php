@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
@@ -27,15 +28,15 @@ class SecurityHeaders
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
         // 4. Content Security Policy (CSP) - Standar OWASP: Bebas Wildcard, Bebas unsafe-eval, Bebas unsafe-inline
-        $csp = "default-src 'self'; " .
-               "base-uri 'self'; " .
-               "form-action 'self'; " .
-               "frame-ancestors 'self'; " .
-               "object-src 'none'; " .
-               "script-src 'self' 'nonce-{$nonce}'; " .
-               "style-src 'self' 'nonce-{$nonce}'; " .
-               "img-src 'self' data:; " .
-               "font-src 'self' data:; " .
+        $csp = "default-src 'self'; ".
+               "base-uri 'self'; ".
+               "form-action 'self'; ".
+               "frame-ancestors 'self'; ".
+               "object-src 'none'; ".
+               "script-src 'self' 'nonce-{$nonce}'; ".
+               "style-src 'self' 'nonce-{$nonce}'; ".
+               "img-src 'self' data:; ".
+               "font-src 'self' data:; ".
                "connect-src 'self';";
         $response->headers->set('Content-Security-Policy', $csp);
 
@@ -47,13 +48,17 @@ class SecurityHeaders
             header_remove('Server');
         }
 
-        // 6. Atasi "Cookie No HttpOnly Flag" (Paksa semua cookie, termasuk XSRF-TOKEN, memiliki flag HttpOnly)
+        // 6. Atasi "Cookie No HttpOnly Flag" & pastikan flag Secure aktif pada koneksi HTTPS / konfigurasi secure
+        $shouldBeSecure = $request->isSecure() || (bool) config('session.secure');
+
         foreach ($response->headers->getCookies() as $cookie) {
-            $response->headers->setCookie($cookie->withHttpOnly(true));
+            $response->headers->setCookie(
+                $cookie->withHttpOnly(true)->withSecure($shouldBeSecure)
+            );
         }
 
         // 7. Atasi "Big Redirect Detected" (Kosongkan body response jika terjadi HTTP Redirect 301/302)
-        if ($response->isRedirection() && ! ($response instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse)) {
+        if ($response->isRedirection() && ! ($response instanceof BinaryFileResponse)) {
             $response->setContent('');
         }
 
