@@ -687,14 +687,6 @@
     }
   });
 
-  // Konfirmasi hapus (onsubmit pengganti)
-  document.addEventListener('submit', function(e) {
-    const form = e.target.closest('[data-confirm]');
-    if (form && !confirm(form.dataset.confirm)) {
-      e.preventDefault();
-    }
-  });
-
   window.addEventListener('popstate', () => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab') || 'dashboard';

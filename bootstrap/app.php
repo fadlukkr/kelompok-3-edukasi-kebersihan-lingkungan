@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\PreventDuplicateSubmission;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->append(SecurityHeaders::class);
+        $middleware->alias([
+            'prevent.duplicate' => PreventDuplicateSubmission::class,
+        ]);
         $middleware->redirectUsersTo(fn () => Auth::guard('admin')->check()
         ? route('admin.dashboard')
         : route('dashboard'));

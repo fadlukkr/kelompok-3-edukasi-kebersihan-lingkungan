@@ -129,6 +129,11 @@
             background: #d5d5d5;
         }
 
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .logout-form { display: inline; }
         .logout-btn { background: white; color: #2e7d32; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; }
     </style>
@@ -171,13 +176,6 @@
         </div>
     </div>
 
-    <script nonce="{{ $cspNonce ?? '' }}">
-        document.addEventListener('submit', function(e) {
-            const form = e.target.closest('[data-confirm]');
-            if (form && !confirm(form.dataset.confirm)) {
-                e.preventDefault();
-            }
-        });
-    </script>
+    <script src="{{ asset('js/form-guard.js') }}" defer></script>
 </body>
 </html>

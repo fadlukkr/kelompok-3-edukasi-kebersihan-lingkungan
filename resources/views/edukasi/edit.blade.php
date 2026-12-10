@@ -141,6 +141,11 @@
             background: #d5d5d5;
         }
 
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .alert-danger {
             background: #ffebee;
             color: #c62828;
@@ -223,5 +228,6 @@
         </div>
     </div>
 
+    <script src="{{ asset('js/form-guard.js') }}" defer></script>
 </body>
 </html>

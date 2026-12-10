@@ -35,9 +35,11 @@
 
   <!-- 2. Lucide Icons dimuat dari lokal -->
   <script src="{{ asset('js/lucide.min.js') }}"></script>
+  <script src="{{ asset('js/form-guard.js') }}" defer></script>
 
   <style nonce="{{ $cspNonce ?? '' }}">
     body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    button:disabled, input[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
@@ -70,7 +72,7 @@
   </footer>
 
   <script nonce="{{ $cspNonce ?? '' }}">
-    function showToast(message, type = 'success') {
+    function showToast(message, type = 'success', duration = 3500) {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       toast.className = `toast-animate flex items-center gap-3 p-4 rounded-xl shadow-lg border text-xs font-semibold bg-white ${
@@ -78,13 +80,51 @@
       const icon = type === 'success' ? 'check-circle' : 'alert-triangle';
       const iconColor = type === 'success' ? 'text-emerald-600' : 'text-red-500';
       toast.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5 shrink-0 ${iconColor}"></i><div class="flex-1"></div>`;
-      toast.querySelector('div').textContent = message;   // textContent: aman dari XSS
+      const textEl = toast.querySelector('div');
+      textEl.textContent = message;   // textContent: aman dari XSS
       container.appendChild(toast);
       lucide.createIcons();
-      setTimeout(() => {
-        toast.classList.add('toast-leave');
-        setTimeout(() => toast.remove(), 300);
-      }, 3500);
+
+      if (duration > 0) {
+        setTimeout(() => {
+          toast.classList.add('toast-leave');
+          setTimeout(() => toast.remove(), 300);
+        }, duration);
+      }
+
+      return { toast, textEl };
+    }
+
+    function showCooldownToast(seconds) {
+      let remaining = parseInt(seconds, 10);
+      if (!Number.isFinite(remaining) || remaining <= 0) {
+        return;
+      }
+
+      const { toast, textEl } = showToast(
+        `Data yang sama baru saja dikirim. Silakan tunggu ${remaining} detik sebelum mengirim ulang.`,
+        'error',
+        0
+      );
+
+      const timer = setInterval(() => {
+        remaining -= 1;
+
+        if (remaining <= 0) {
+          clearInterval(timer);
+          toast.classList.remove('border-red-100', 'text-red-800');
+          toast.classList.add('border-emerald-100', 'text-emerald-800');
+          textEl.textContent = 'Cooldown selesai. Anda dapat mengirim data kembali.';
+
+          setTimeout(() => {
+            toast.classList.add('toast-leave');
+            setTimeout(() => toast.remove(), 300);
+          }, 2000);
+          return;
+        }
+
+        textEl.textContent = `Data yang sama baru saja dikirim. Silakan tunggu ${remaining} detik sebelum mengirim ulang.`;
+      }, 1000);
     }
 
     function toggleMobileMenu(id) { document.getElementById(id).classList.toggle('hidden'); }
@@ -92,7 +132,11 @@
     document.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       @if (session('success')) showToast(@js(session('success')), 'success'); @endif
-      @if (session('error'))   showToast(@js(session('error')), 'error');   @endif
+      @if (session('cooldown_seconds'))
+        showCooldownToast(@js((int) session('cooldown_seconds')));
+      @elseif (session('error'))
+        showToast(@js(session('error')), 'error');
+      @endif
     });
   </script>
   @stack('scripts')

@@ -141,6 +141,11 @@
             background: #d5d5d5;
         }
 
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .alert-danger {
             background: #ffebee;
             color: #c62828;
@@ -169,8 +174,8 @@
 
             <!-- Penanganan Error Operasi Keseluruhan -->
             @if (session('error'))
-                <div class="alert-danger">
-                    ⚠️ {{ session('error') }}
+                <div class="alert-danger" @if (session('cooldown_seconds')) data-cooldown-seconds="{{ (int) session('cooldown_seconds') }}" @endif>
+                    ⚠️ <span data-cooldown-text>{{ session('error') }}</span>
                 </div>
             @endif
 
@@ -222,5 +227,6 @@
         </div>
     </div>
 
+    <script src="{{ asset('js/form-guard.js') }}" defer></script>
 </body>
 </html>

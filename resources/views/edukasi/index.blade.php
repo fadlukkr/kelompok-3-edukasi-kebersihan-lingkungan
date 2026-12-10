@@ -113,6 +113,11 @@
             font-size: 12px;
         }
 
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         /* Alert Hasil Operasi */
         .alert {
             padding: 14px 18px;
@@ -294,13 +299,6 @@
         </div>
     </div>
 
-    <script nonce="{{ $cspNonce ?? '' }}">
-        document.addEventListener('submit', function(e) {
-            const form = e.target.closest('[data-confirm]');
-            if (form && !confirm(form.dataset.confirm)) {
-                e.preventDefault();
-            }
-        });
-    </script>
+    <script src="{{ asset('js/form-guard.js') }}" defer></script>
 </body>
 </html>
