@@ -16,6 +16,11 @@ use Illuminate\View\View;
 class DashboardController extends Controller
 {
     /**
+     * Batas maksimal ukuran file bukti laporan (dalam kilobyte).
+     */
+    public const int MAX_BUKTI_KB = 1024;
+
+    /**
      * Tampilkan halaman dashboard masyarakat dengan data terintegrasi.
      */
     public function index(Request $request): View
@@ -155,7 +160,11 @@ class DashboardController extends Controller
             'lokasi' => 'required|string|max:255',
             'kategori' => 'required|in:Sampah Liar,Saluran Tersumbat,Pencemaran Air,Lainnya',
             'deskripsi' => 'required|string',
-            'bukti' => 'nullable|file|mimes:jpeg,png,jpg,pdf|max:4096',
+            'bukti' => 'nullable|file|mimes:jpeg,png,jpg,pdf|max:'.self::MAX_BUKTI_KB,
+        ], [
+            'bukti.file' => 'Lampiran bukti harus berupa file yang valid.',
+            'bukti.mimes' => 'Format bukti harus JPG, JPEG, PNG, atau PDF.',
+            'bukti.max' => 'Ukuran file bukti maksimal 1 MB.',
         ]);
 
         if ($request->hasFile('bukti')) {

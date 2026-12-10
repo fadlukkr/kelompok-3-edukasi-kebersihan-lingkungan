@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Laporan;
 use App\Models\Masyarakat;
 use App\Models\Soal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -119,6 +120,57 @@ class DashboardMasyarakatTest extends TestCase
             'judul_laporan' => 'Tumpukan Sampah di Jalan Mawar',
             'status_verifikasi' => 'menunggu',
         ]);
+    }
+
+    /**
+     * Test masyarakat tidak dapat mengirim laporan jika ukuran bukti melebihi 1 MB.
+     */
+    public function test_masyarakat_cannot_submit_laporan_when_bukti_exceeds_1mb(): void
+    {
+        Storage::fake('public');
+
+        $payload = [
+            'judul_laporan' => 'Laporan Dengan File Terlalu Besar',
+            'nama_pelapor' => 'Budi Santoso',
+            'lokasi' => 'Jl. Anggrek No. 10',
+            'kategori' => 'Sampah Liar',
+            'deskripsi' => 'Terdapat tumpukan sampah di pinggir jalan.',
+            'bukti' => UploadedFile::fake()->create('besar.jpg', 1025, 'image/jpeg'),
+        ];
+
+        $response = $this->actingAs($this->masyarakat, 'web')
+            ->from(route('dashboard', ['tab' => 'laporan']))
+            ->post(route('dashboard.laporan.store'), $payload);
+
+        $response->assertRedirect(route('dashboard', ['tab' => 'laporan']));
+        $response->assertSessionHasErrors(['bukti' => 'Ukuran file bukti maksimal 1 MB.']);
+        $this->assertSame(0, Laporan::count());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    /**
+     * Test masyarakat dapat mengirim laporan jika ukuran bukti tepat 1 MB.
+     */
+    public function test_masyarakat_can_submit_laporan_with_bukti_at_exactly_1mb(): void
+    {
+        Storage::fake('public');
+
+        $payload = [
+            'judul_laporan' => 'Laporan Dengan File Tepat 1 MB',
+            'nama_pelapor' => 'Budi Santoso',
+            'lokasi' => 'Jl. Anggrek No. 11',
+            'kategori' => 'Sampah Liar',
+            'deskripsi' => 'Terdapat genangan sampah di dekat pos ronda.',
+            'bukti' => UploadedFile::fake()->create('pas.jpg', 1024, 'image/jpeg'),
+        ];
+
+        $response = $this->actingAs($this->masyarakat, 'web')
+            ->from(route('dashboard', ['tab' => 'laporan']))
+            ->post(route('dashboard.laporan.store'), $payload);
+
+        $response->assertRedirect(route('dashboard', ['tab' => 'laporan']));
+        $response->assertSessionHasNoErrors();
+        $this->assertSame(1, Laporan::count());
     }
 
     /**

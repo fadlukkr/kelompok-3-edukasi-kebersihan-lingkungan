@@ -311,7 +311,12 @@
             <!-- BUKTI/LAMPIRAN (OPSIONAL) -->
             <div>
               <label for="report-evidence" class="block text-xs font-semibold text-slate-600 mb-1.5">Bukti / Lampiran (Opsional)</label>
-              <input type="file" id="report-evidence" name="bukti" class="w-full text-xs text-slate-500 file:mr-4 file:py-1.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-medium file:bg-forest-50 file:text-forest-700 hover:file:bg-forest-100 transition-all" accept="image/*,application/pdf">
+              <input type="file" id="report-evidence" name="bukti" data-max-size="1048576" class="w-full text-xs text-slate-500 file:mr-4 file:py-1.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-medium file:bg-forest-50 file:text-forest-700 hover:file:bg-forest-100 transition-all" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
+              <p class="mt-1.5 text-[11px] text-slate-500">Format: JPG, JPEG, PNG, atau PDF. Maksimal ukuran file <strong class="text-slate-700">1 MB</strong>.</p>
+              <p id="report-evidence-error" class="hidden mt-1 text-xs font-medium text-red-600"></p>
+              @error('bukti')
+                <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+              @enderror
             </div>
 
             <button type="submit" class="px-5 py-2.5 bg-forest-600 hover:bg-forest-700 text-white font-semibold text-sm rounded-xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2">
@@ -505,6 +510,40 @@
     }
   });
 
+  function initEvidenceSizeGuard() {
+    const input = document.getElementById('report-evidence');
+    const errorEl = document.getElementById('report-evidence-error');
+    if (!input) return;
+
+    const maxBytes = parseInt(input.dataset.maxSize || '1048576', 10);
+
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+
+      if (file && file.size > maxBytes) {
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+        const msg = `Ukuran file (${sizeMb} MB) melebihi batas maksimal 1 MB. Silakan pilih file yang lebih kecil.`;
+
+        if (errorEl) {
+          errorEl.textContent = msg;
+          errorEl.classList.remove('hidden');
+        }
+
+        if (typeof showToast === 'function') {
+          showToast(msg, 'error');
+        }
+
+        input.value = '';
+        return;
+      }
+
+      if (errorEl) {
+        errorEl.textContent = '';
+        errorEl.classList.add('hidden');
+      }
+    });
+  }
+
   window.addEventListener('popstate', () => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab') || 'beranda';
@@ -513,8 +552,13 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     // Open initial tab from server or URL query
-    const initialTab = @json($activeTab);
+    let initialTab = @json($activeTab);
+    @if ($errors->hasAny(['judul_laporan', 'nama_pelapor', 'lokasi', 'kategori', 'deskripsi', 'bukti', 'nama', 'pesan']))
+      initialTab = 'laporan';
+      showToast(@js($errors->first()), 'error');
+    @endif
     navigateToUser(initialTab || 'beranda', false);
+    initEvidenceSizeGuard();
   });
 </script>
 @endpush
